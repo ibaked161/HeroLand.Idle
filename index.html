@@ -557,15 +557,45 @@ const fresh=()=>({v:1,gold:0,xp:Object.fromEntries(ALL.map(s=>[s,0])),inv:{},too
  food:null,hp:50,active:null,prog:0,cb:null,stun:0,fire:0,buffs:{kraft:0,fleiss:0,schutz:0},mast:{},pets:{},ach:{},
  st:{acts:0,kills:0,gold:0,gems:0,dung:{},kb:{},ab:{},quests:0,legend:0,wb:0,ench:0},last:Date.now()});
 let S=fresh();
-function loadFrom(d){const f=fresh();S=Object.assign(f,d);
- for(const k of['xp','tools','eq','buffs','st','daily','house','pr','wb','tr'])S[k]={...fresh()[k],...(d[k]||{})};S.wk=Array.isArray(d.wk)?d.wk:[];for(const k of['dung','kb','ab'])S.st[k]={...(d.st&&d.st[k]||{})};
- if(d.xp&&d.xp.an===undefined){const x=d.xp.ka||0;S.xp.an=x;S.xp.st=x;S.xp.ve=x}
- if(d.weapon&&S.inv[d.weapon]&&!S.eq.weapon){S.eq.weapon=d.weapon;S.inv[d.weapon]--;if(!S.inv[d.weapon])delete S.inv[d.weapon]}delete S.weapon;
- for(const k in S.inv)if(!ITEMS[k]&&!(k.includes('~')&&regVar(k)))delete S.inv[k];
- for(const sl in S.eq){const k=S.eq[sl];if(k&&!ITEMS[k]&&!(k.includes('~')&&regVar(k)))S.eq[sl]=null}
- S.q=(S.q||[]).filter(q=>q&&(q.t!=='del'||ITEMS[q.k]));
- if(S.tr.o)S.tr.o=S.tr.o.filter(o=>ITEMS[o.k]||(o.k.includes('~')&&regVar(o.k)));delete S._prc}
-try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.v===1)loadFrom(d)}catch(e){}
+/* Spielstand laden: alles wird geprüft und nur bekannte, gültige Werte werden übernommen */
+const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
+const num=(v,mn=0,mx=1e15)=>{v=Number(v);return isFinite(v)?Math.min(mx,Math.max(mn,v)):mn};
+const int=(v,mn,mx)=>Math.floor(num(v,mn,mx));
+const VARRE=/^[a-z_]{2,20}~[0-3]~\d{1,7}(~\d{1,2})?$/;
+const okItem=k=>typeof k==='string'&&(own(ITEMS,k)?!k.includes('~')||VARRE.test(k):VARRE.test(k)&&!!regVar(k));
+const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+function loadFrom(d){d=obj(d);const f=fresh();const n=(k,mn,mx)=>num(d[k],mn,mx);
+ f.gold=n('gold',0);f.hp=n('hp',0,1e6);f.prog=n('prog',0,60);f.stun=n('stun',0,5);f.fire=n('fire',0,3600);f.ruf=int(d.ruf,0,1e6);
+ const dx=obj(d.xp);for(const s of ALL)f.xp[s]=num(dx[s],0,2e8);if(dx.an===undefined){const x=num(dx.ka,0,2e8);f.xp.an=f.xp.st=f.xp.ve=x}
+ for(const[k,v]of Object.entries(obj(d.inv)))if(okItem(k)){const c=int(v,0,1e12);if(c>0)f.inv[k]=c}
+ for(const k of Object.keys(f.tools))f.tools[k]=int(obj(d.tools)[k],0,4);
+ const de=obj(d.eq);for(const sl of Object.keys(f.eq)){const k=de[sl];if(okItem(k)&&ITEMS[k].slot===sl)f.eq[sl]=k}
+ if(okItem(d.weapon)&&ITEMS[d.weapon].slot==='weapon'&&!f.eq.weapon&&f.inv[d.weapon]){f.eq.weapon=d.weapon;if(!--f.inv[d.weapon])delete f.inv[d.weapon]}
+ if(['an','st','ve'].includes(d.style))f.style=d.style;
+ if(okItem(d.food)&&ITEMS[d.food].heal)f.food=d.food;
+ const a=obj(d.active);if(own(SK,a.s)){if(a.s==='ka'){const c=obj(d.cb);
+   if(a.i==='dg'){const dg=DG.find(x=>x.id===obj(c.dg).id);if(dg){const idx=int(c.dg.idx,0,dg.list.length-1);f.active={s:'ka',i:'dg'};f.cb={mhp:num(c.mhp,0,1e7),pt:num(c.pt,0,3),mt:num(c.mt,0,5),resp:num(c.resp,0,2),dg:{id:dg.id,idx}}}}
+   else if(own(MONS,a.i)&&!MONS[a.i].boss){f.active={s:'ka',i:a.i};f.cb={mhp:num(c.mhp,0,1e7),pt:num(c.pt,0,3),mt:num(c.mt,0,5),resp:num(c.resp,0,2)}}}
+  else if(findAct(a.s,a.i))f.active={s:a.s,i:a.i}}
+ for(const k of Object.keys(f.buffs))f.buffs[k]=int(obj(d.buffs)[k],0,1e6);
+ for(const[k,v]of Object.entries(obj(d.mast)))if(/^[a-z_]{2,20}$/.test(k))f.mast[k]=int(v,0,1e9);
+ for(const[k,v]of Object.entries(obj(d.pets)))if(own(PETS,k))f.pets[k]=num(v,1);
+ for(const[k,v]of Object.entries(obj(d.ach)))if(ACH.some(x=>x[0]===k)&&v)f.ach[k]=1;
+ const st=obj(d.st);for(const k of['acts','kills','gold','gems','quests','legend','wb','ench'])f.st[k]=num(st[k],0);
+ for(const[k,v]of Object.entries(obj(st.dung)))if(DG.some(x=>x.id===k))f.st.dung[k]=int(v,0,1e9);
+ for(const[k,v]of Object.entries(obj(st.kb)))if(own(MONS,k))f.st.kb[k]=int(v,0,1e12);
+ for(const[k,v]of Object.entries(obj(st.ab)))if(own(SK,k))f.st.ab[k]=int(v,0,1e12);
+ const dy=obj(d.daily);f.daily={last:typeof dy.last==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(dy.last)?dy.last:'',streak:int(dy.streak,0,1e6)};
+ f.q=(Array.isArray(d.q)?d.q:[]).slice(0,5).map(obj).filter(q=>GIVERS.includes(q.g)&&(q.t==='del'?own(SK,q.s)&&okItem(q.k)&&!q.k.includes('~'):q.t==='kill'?own(MONS,q.m):q.t==='work'&&own(SK,q.s)))
+  .map(q=>({id:String(q.id).replace(/[^a-z0-9]/gi,'').slice(0,10)||Math.random().toString(36).slice(2,8),t:q.t,g:q.g,s:q.s,k:q.k,m:q.m,n:int(q.n,1,1e6),base:int(q.base,0,1e12),gold:int(q.gold,0,1e9)}));
+ for(const[k]of ROOMS)f.house[k]=int(obj(d.house)[k],0,5);
+ f.wk=(Array.isArray(d.wk)?d.wk:[]).slice(0,6).map(w=>{w=obj(w);const ok=GATH.includes(w.s)&&findAct(w.s,w.i);return ok?{s:w.s,i:w.i,p:num(w.p,0,600)}:{s:null,i:null,p:0}});
+ const pr=obj(d.pr);f.pr={n:int(pr.n,0,1e6),pts:int(pr.pts,0,1e6)};
+ const wb=obj(d.wb);f.wb={slot:int(wb.slot,-1,1e9),max:num(wb.max,0,1e9),hp:num(wb.hp,0,1e9),dead:wb.dead===true};
+ const tr=obj(d.tr);f.tr={slot:int(tr.slot,-1,1e9),b:{},o:Array.isArray(tr.o)?tr.o.slice(0,6).map(obj).filter(o=>okItem(o.k)).map(o=>({k:o.k,n:int(o.n,1,1e4),p:int(o.p,0,1e12)})):undefined};
+ for(const[k,v]of Object.entries(obj(tr.b)))if(/^\d$/.test(k)&&v)f.tr.b[k]=1;
+ for(const[k,v]of Object.entries(obj(d.junk)))if(okItem(k)&&v)f.junk[k]=1;
+ f.last=num(d.last,0,Date.now());S=f}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let tab='wc',dirty=true,SIM=false,LIVE=true,simLog=[],confirmReset=false;
 
@@ -742,6 +772,7 @@ function genQuest(){const r=Math.random(),g=pick(GIVERS),id=Math.random().toStri
   return{id,t:'kill',g,m:m.id,n,base:S.st.kb[m.id]||0,gold:Math.round((m.gold[0]+m.gold[1])/2*n*2.5+m.lv*15),txt:`${g}: ${m.n} machen die Gegend unsicher. Besiege ${n} davon.`}}
  const s=pick(ORDER.filter(x=>x!=='ka'));const n=30+Math.floor(Math.random()*90);
  return{id,t:'work',g,s,n,base:S.st.ab[s]||0,gold:Math.round(n*(4+lv(s)*.8)),txt:`${g} sucht Hilfe: ${n} Aktionen ${SK[s].n}.`}}
+const qBody=q=>q.t==='del'?`braucht ${q.n}× ${ITEMS[q.k].n} ${WHY[q.s]||''}.`:q.t==='kill'?`${MONS[q.m].n} machen die Gegend unsicher. Besiege ${q.n} davon.`:`sucht Hilfe: ${q.n} Aktionen ${SK[q.s].n}.`;
 const qSlots=()=>3+(S.ruf>=20?1:0)+(S.ruf>=60?1:0);
 function ensureQ(){while(S.q.length<qSlots())S.q.push(genQuest())}
 const qProg=q=>q.t==='del'?Math.min(S.inv[q.k]||0,q.n):q.t==='kill'?(S.st.kb[q.m]||0)-q.base:(S.st.ab[q.s]||0)-q.base;
@@ -901,7 +932,7 @@ function dorfView(){ensureQ();const rd=dailyReady(),st=S.daily.streak,next=S.dai
   return `<div class="card r${it.rar||0} ${got?'lock':''}">${itemSlot(o.k)}<h3 class="rn${it.rar||0}">${o.n>1?o.n+'× ':''}${it.n}</h3><p>${statTxt(it)||'Wert '+fmt(it.v*o.n)+' Gold'}</p>
   <div class="row"><button data-a="trbuy" data-i="${i}" ${got||S.gold<o.p?'disabled':''}>${got?'Verkauft':'Kaufen · '+fmt(o.p)+' Gold'}</button></div></div>`}).join('')}</div>
  <h3 class="sec">Schwarzes Brett</h3><div class="grid">${S.q.map(q=>{const p=qProg(q),ok=p>=q.n;const ic=q.t==='del'?itemIcon(q.k):q.t==='kill'?monSprite(MONS[q.m]):navIcon(q.s);
-  return `<div class="card ${ok?'act':''}">${slot(ic,1)}<h3>${q.g}</h3><p>${q.txt.replace(q.g+': ','').replace(q.g+' ','')}</p>
+  return `<div class="card ${ok?'act':''}">${slot(ic,1)}<h3>${q.g}</h3><p>${qBody(q)}</p>
   <div class="mast"><span>${fmt(Math.max(0,p))} / ${fmt(q.n)}</span><div class="bar"><i style="width:${clamp(p/q.n*100,0,100)}%"></i></div></div>
   <p class="need">Belohnung: <span class="rw">${fmt(qGold(q))} Gold</span> · +1 Ruf · 15 % Chance auf seltene Ausrüstung</p>
   <div class="row"><button data-a="qdone" data-i="${q.id}" ${ok?'':'disabled'}>${q.t==='del'?'Abgeben':'Abschließen'}</button><button class="ghost" data-a="qnew" data-i="${q.id}">Neu würfeln (${fmt(Math.round(q.gold*.1))} Gold)</button></div></div>`}).join('')}</div>`}
@@ -996,7 +1027,7 @@ $('view').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!
   const keep={pets:S.pets,ach:S.ach,st:S.st,daily:S.daily,pr:{n:S.pr.n+1,pts:S.pr.pts+prGain()}};const g=prGain();S=Object.assign(fresh(),keep);artKey='';
   banner('Wiedergeburt!','+'+g+' Sternensplitter');toast('Neues Leben! Du hast jetzt '+S.pr.pts+' Sternensplitter (+'+S.pr.pts*2+' % XP und Gold).');tab='wc';scrollTo(0,0);break}
  case'copy':{const t=$('exp');try{navigator.clipboard.writeText(t.value).then(()=>toast('Code kopiert!'),()=>{t.select();toast('Markiere den Code und kopiere ihn.')})}catch(e){t.select();toast('Markiere den Code und kopiere ihn.')}return}
- case'import':{const v=$('imp').value.trim();try{const dd=JSON.parse(decodeURIComponent(escape(atob(v))));if(!dd||dd.v!==1||!dd.xp)throw 0;loadFrom(dd);S.last=Date.now();artKey='';toast('Spielstand geladen!');tab='wc'}catch(e){toast('Der Code ist ungültig.');return}break}
+ case'import':{const v=$('imp').value.trim();try{if(v.length>500000)throw 0;const dd=JSON.parse(decodeURIComponent(escape(atob(v))));if(!dd||dd.v!==1||!dd.xp)throw 0;loadFrom(dd);S.last=Date.now();artKey='';toast('Spielstand geladen!');tab='wc'}catch(e){toast('Der Code ist ungültig.');return}break}
  case'qdone':{const i=S.q.findIndex(q=>q.id===d.i),q=S.q[i];if(!q||!qDone(q))break;if(q.t==='del')add(q.k,-q.n);const g=qGold(q);addGold(g);S.ruf++;S.st.quests++;
   let ex='';if(Math.random()<.15){const bb=randEquip(Math.max(...ORDER.map(lv))+10);if(bb){const k=mkVar(bb,Math.max(1,rollRar(3)));add(k,1);ex=' · '+ITEMS[k].n;gotRare(k)}}
   S.q.splice(i,1,genQuest());toast(q.g+' dankt dir! +'+fmt(g)+' Gold · +1 Ruf'+ex);banner('Auftrag erledigt!',q.g);break}
@@ -1007,6 +1038,7 @@ $('view').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!
  save();renderView();ui()});
 
 /* ================= Spielschleife ================= */
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.v===1)loadFrom(d)}catch(e){}
 offline();ensureQ();renderView();ui();
 let pendDaily=false;if(dailyReady()){if(!$('modal').hidden)pendDaily=true;else setTimeout(claimDaily,600)}
 $('mOk').onclick=()=>{$('modal').hidden=true;if(pendDaily){pendDaily=false;setTimeout(claimDaily,250)}};
