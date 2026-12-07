@@ -1,5 +1,7 @@
 # HeroLand.Idle
 
+**▶ Jetzt spielen: https://ibaked161.github.io/HeroLand.Idle/**
+
 Ein Idle-Skilling-Spiel im Browser, inspiriert von Melvor Idle und RuneScape. Ein Pixel-Held levelt Skills, sammelt Rohstoffe, verarbeitet sie weiter und kämpft gegen Monster, Dungeon-Bosse und Weltbosse. Der Fortschritt läuft auch offline weiter.
 
 ## Spielen
