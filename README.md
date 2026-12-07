@@ -18,3 +18,11 @@ Ein Idle-Skilling-Spiel im Browser, inspiriert von Melvor Idle und RuneScape. Ei
 - **Meisterschaft, Haustiere, Bestiarium und Erfolge**
 - **Dorf:** tägliche Truhe mit Serie, Aufträge mit Ruf und ein Händlerwagen
 - **Heim:** Haus mit 7 Räumen, Gasthaus-Arbeiter und Wiedergeburt (Prestige)
+
+## Schrift
+
+Das Spiel nutzt die eigene Pixel-Schrift **HeroPixel** (5×7-Raster). Sie steckt direkt in `index.html`, es wird nichts von fremden Servern geladen. Die Datei `font/heropixel.py` enthält jeden Buchstaben als Pixelraster und baut daraus `font/HeroPixel.woff` (benötigt `fontTools`):
+
+```
+python3 font/heropixel.py font/HeroPixel.woff
+```
