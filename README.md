@@ -2,7 +2,7 @@
 
 **▶ Jetzt spielen: https://ibaked161.github.io/HeroLand.Idle/**
 
-Ein Idle-Skilling-Spiel im Browser, inspiriert von Melvor Idle und RuneScape. Ein Held im 3D-Voxel-Stil levelt Skills, sammelt Rohstoffe, verarbeitet sie weiter und kämpft gegen Monster, Dungeon-Bosse und Weltbosse. Der Fortschritt läuft auch offline weiter.
+Ein Idle-Skilling-Spiel im Browser, inspiriert von Melvor Idle und RuneScape. Ein Pixel-Held mit Blaster levelt Skills, sammelt Rohstoffe, verarbeitet sie weiter und kämpft gegen Monster, Dungeon-Bosse und Weltbosse. Der Fortschritt läuft auch offline weiter.
 
 ## Spielen
 
@@ -19,9 +19,11 @@ Ein Idle-Skilling-Spiel im Browser, inspiriert von Melvor Idle und RuneScape. Ei
 - **Dorf:** tägliche Truhe mit Serie, Aufträge mit Ruf und ein Händlerwagen
 - **Heim:** Haus mit 7 Räumen, Gasthaus-Arbeiter und Wiedergeburt (Prestige)
 
-## 3D-Grafik
+## Grafik
 
-Die Szene oben ist echtes 3D: eine kleine eigene WebGL-Engine direkt in `index.html`, ohne fremde Bibliotheken. Der Held und alle menschlichen Figuren sind aus runden Formen gebaut, mit Gesicht, Ellbogen und Knien. Monster, Bäume, Felsen und Umgebungen sind im Voxel-Stil aus Blöcken gebaut. Arme, Beine, Flügel und Schwänze sind einzeln animiert, Werkzeuge und Waffen sind eigene 3D-Modelle. Geräte ohne WebGL zeigen automatisch die alte 2D-Pixel-Szene.
+Der Held und die neuen Gegner sind Pixel-Art-Bilder, die mit einer Bild-KI erstellt und dann ausgeschnitten wurden (Ordner `sprites/`). Sie stecken als eingebettete Bilder direkt in `index.html`. Die übrigen Objekte und Gegner nutzen noch die alten 8x8-Pixel-Grafiken und werden nach und nach ersetzt.
+
+Im Code liegt außerdem eine eigene kleine WebGL-3D-Engine, die aktuell abgeschaltet ist (`USE3D=false`).
 
 ## Schrift
 
