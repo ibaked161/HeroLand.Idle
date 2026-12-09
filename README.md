@@ -21,7 +21,7 @@ Ein Idle-Skilling-Spiel im Browser, inspiriert von Melvor Idle und RuneScape. Ei
 
 ## 3D-Grafik
 
-Die Szene oben ist echtes 3D: eine kleine eigene WebGL-Engine direkt in `index.html`, ohne fremde Bibliotheken. Held, Monster, Bäume, Felsen und alle Umgebungen sind aus Blöcken gebaut (Voxel-Stil). Arme, Beine, Flügel und Schwänze sind einzeln animiert. Geräte ohne WebGL zeigen automatisch die alte 2D-Pixel-Szene.
+Die Szene oben ist echtes 3D: eine kleine eigene WebGL-Engine direkt in `index.html`, ohne fremde Bibliotheken. Der Held und alle menschlichen Figuren sind aus runden Formen gebaut, mit Gesicht, Ellbogen und Knien. Monster, Bäume, Felsen und Umgebungen sind im Voxel-Stil aus Blöcken gebaut. Arme, Beine, Flügel und Schwänze sind einzeln animiert, Werkzeuge und Waffen sind eigene 3D-Modelle. Geräte ohne WebGL zeigen automatisch die alte 2D-Pixel-Szene.
 
 ## Schrift
 
